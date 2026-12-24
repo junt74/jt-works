@@ -3,6 +3,24 @@ import { ALL_CATEGORIES } from "../config/categories";
 
 export type FilterValue = "All" | Category;
 
+/**
+ * 主リンクの文言。
+ * github.com のリポジトリ URL のみ「リポジトリを開く」。
+ * github.io（Pages）などそれ以外は「作品を開く」。
+ */
+export function primaryLinkLabel(url: string): string {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    // github.com 本体のみ。*.github.io や gist.github.com 等は作品扱い
+    if (host === "github.com" || host === "www.github.com") {
+      return "リポジトリを開く";
+    }
+  } catch {
+    // 不正 URL は従来文言にフォールバック
+  }
+  return "作品を開く";
+}
+
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -117,7 +135,9 @@ function createCard(work: Work): HTMLElement {
   openWork.href = work.url;
   openWork.target = "_blank";
   openWork.rel = "noopener noreferrer";
-  openWork.textContent = "作品を開く";
+  const label = primaryLinkLabel(work.url);
+  openWork.textContent = label;
+  openWork.setAttribute("aria-label", label);
   actions.append(openWork);
 
   // GitHub 収集由来の公開ソースがある場合のみ（シート既定では出さない）
