@@ -1,5 +1,5 @@
 import type { WorksCatalog } from "../collectors/types";
-import { isValidCatalog } from "../collectors/catalog";
+import { isValidCatalog, normalizeCatalog } from "../collectors/catalog";
 import {
   filterWorks,
   renderFilters,
@@ -62,7 +62,7 @@ async function loadCatalog(): Promise<void> {
     if (!isValidCatalog(data)) {
       throw new Error("Invalid catalog shape");
     }
-    catalog = data;
+    catalog = normalizeCatalog(data);
     refresh();
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

@@ -3,18 +3,26 @@ import {
   buildCatalog,
   isValidCatalog,
   loadFallbackCatalog,
+  normalizeWork,
+  sanitizeWorkForPublish,
   sortWorksByUpdatedDesc,
 } from "../src/collectors/catalog";
 import type { Work } from "../src/collectors/types";
 
-const sample = (name: string, updatedAt: string): Work => ({
+const sample = (
+  name: string,
+  updatedAt: string,
+  extras: Partial<Work> = {},
+): Work => ({
   name,
   description: "",
   category: "Others",
   url: `https://example.com/${name}/`,
+  sourcePublic: true,
   sourceUrl: `https://github.com/example/${name}`,
   updatedAt,
   owner: "example",
+  ...extras,
 });
 
 describe("sortWorksByUpdatedDesc", () => {
@@ -39,11 +47,61 @@ describe("buildCatalog / isValidCatalog", () => {
     expect(catalog.works[0]?.name).toBe("x");
   });
 
+  test("strips sourceUrl from private works in published catalog", () => {
+    const catalog = buildCatalog(
+      [
+        sample("secret", "2026-01-01T00:00:00Z", {
+          sourcePublic: false,
+          sourceUrl: "https://github.com/example/secret",
+        }),
+      ],
+      "test",
+    );
+    expect(catalog.works[0]?.sourcePublic).toBe(false);
+    expect(catalog.works[0]?.sourceUrl).toBeUndefined();
+    expect(JSON.stringify(catalog)).not.toContain("github.com/example/secret");
+  });
+
+  test("accepts legacy catalogs without sourcePublic", () => {
+    const legacy = {
+      generatedAt: "2026-01-01T00:00:00Z",
+      source: "github-pages",
+      works: [
+        {
+          name: "old",
+          description: "",
+          category: "Others",
+          url: "https://example.com/old/",
+          sourceUrl: "https://github.com/example/old",
+          updatedAt: "2026-01-01T00:00:00Z",
+          owner: "example",
+        },
+      ],
+    };
+    expect(isValidCatalog(legacy)).toBe(true);
+    const normalized = normalizeWork(legacy.works[0] as Work);
+    expect(normalized.sourcePublic).toBe(true);
+  });
+
   test("rejects invalid shapes", () => {
     expect(isValidCatalog(null)).toBe(false);
     expect(isValidCatalog({ generatedAt: "x", source: "y", works: [{}] })).toBe(
       false,
     );
+  });
+});
+
+describe("sanitizeWorkForPublish", () => {
+  test("keeps sourceUrl only when public", () => {
+    const pub = sanitizeWorkForPublish(sample("a", "2026-01-01T00:00:00Z"));
+    expect(pub.sourceUrl).toBe("https://github.com/example/a");
+    const priv = sanitizeWorkForPublish(
+      sample("b", "2026-01-01T00:00:00Z", {
+        sourcePublic: false,
+        sourceUrl: "https://github.com/example/b",
+      }),
+    );
+    expect(priv.sourceUrl).toBeUndefined();
   });
 });
 

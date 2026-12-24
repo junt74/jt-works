@@ -37,11 +37,13 @@ jobs:
 
       - name: Collect works
         env:
-          # 公開リポジトリの読み取りには GITHUB_TOKEN で足りる想定。
-          # Pages API の詳細取得やレート制限緩和が必要な場合は
-          # リポジトリ Secret `GH_COLLECT_TOKEN`（公開リポジトリ読取可能な PAT）を設定する。
+          # 公開リポジトリのみなら GITHUB_TOKEN で足りる。
+          # 非公開リポジトリの Pages も拾う場合はオーナーごとの Secret を設定する。
+          # 詳細は README「収集用トークン」を参照。
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_COLLECT_TOKEN: ${{ secrets.GH_COLLECT_TOKEN }}
+          GH_COLLECT_TOKEN_JUNT74: ${{ secrets.GH_COLLECT_TOKEN_JUNT74 }}
+          GH_COLLECT_TOKEN_JUNT74_ITCH: ${{ secrets.GH_COLLECT_TOKEN_JUNT74_ITCH }}
         run: bun run collect
 
       - name: Guard empty overwrite
@@ -58,6 +60,10 @@ jobs:
           }
           if (catalog.works.length === 0 && catalog.source === "placeholder") {
             console.error("Refusing to deploy placeholder empty catalog");
+            process.exit(1);
+          }
+          if (catalog.works.length === 0) {
+            console.error("Refusing to deploy empty catalog");
             process.exit(1);
           }
           console.log(`Catalog OK: ${catalog.works.length} works (source=${catalog.source})`);
