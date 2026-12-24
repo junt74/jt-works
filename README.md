@@ -1,170 +1,154 @@
 # JT WORKS
 
-GitHub Pages で公開している複数の作品を自動収集し、ひとつのポータルから辿れるようにするサイトです。
+Google スプレッドシートで管理している作品一覧を、ポータルサイトとして公開するプロジェクトです。
 
 公開 URL: https://junt74.github.io/jt-works/
 
-各作品リポジトリのデプロイフローは変更しません。収集・一覧生成・公開はすべて本リポジトリ側で完結します。
+掲載データの情報源はスプレッドシートです。シートの行順・追加・削除・概要・タグがそのままサイトに反映されます。
 
 ## ディレクトリ構成
 
 ```text
 .
-├── .github/workflows/deploy.yml  # 収集 → ビルド → Pages デプロイ
+├── .github/workflows/deploy.yml  # 収集 →（変化時）ビルド → Pages デプロイ
 ├── .github/workflows/ci.yml      # PR / main のテスト・ビルド
-├── index.html                    # ポータル HTML
-├── public/data/works.json        # 収集結果（ビルド時に dist へコピー）
-├── scripts/collect.ts            # 収集エントリポイント
+├── index.html
+├── public/data/works.json        # 収集結果
+├── scripts/collect.ts            # 収集エントリ（既定: Google Sheets）
 ├── src/
-│   ├── collectors/               # 収集ロジック（ソースごとに分離）
-│   ├── config/                   # アカウント・カテゴリ・トークン解決
-│   ├── styles/main.css           # 見た目（カスタムプロパティで差し替え容易）
-│   └── ui/                       # 一覧描画（Vanilla TypeScript）
-├── tests/                        # bun:test
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
+│   ├── collectors/               # sheets / github（将来用）/ catalog / csv
+│   ├── config/                   # スプレッドシート・カテゴリ設定
+│   ├── styles/main.css
+│   └── ui/
+├── tests/
+└── package.json
 ```
 
 ## ローカルでの実行方法
 
-前提: [Bun](https://bun.sh/) がインストールされていること。
+前提: [Bun](https://bun.sh/)
 
 ```bash
 bun install
-bun run collect   # GitHub API で作品情報を収集 → public/data/works.json
+bun run collect   # スプレッドシート CSV を取得 → public/data/works.json
 bun test
-bun run build     # dist/ を生成
-bun run dev       # 開発サーバ
+bun run build
+bun run dev
 ```
 
-トークンなしでも公開リポジトリの収集は動作します。非公開リポジトリの Pages も拾う場合は後述の収集用トークンを渡します。
+スプレッドシート ID / gid は環境変数で上書きできます。
 
 ```bash
-GH_COLLECT_TOKEN_JUNT74_ITCH=github_pat_xxx bun run collect
+JT_WORKS_SPREADSHEET_ID=1junnM0Z9l1sBu72rWg-ksmKNTEWvdAzgcnB6ObaVvtQ \
+JT_WORKS_SPREADSHEET_GID=0 \
+bun run collect
 ```
+
+GitHub Actions では Repository variables（任意）としても設定できます。
+
+- `JT_WORKS_SPREADSHEET_ID`
+- `JT_WORKS_SPREADSHEET_GID`
+
+未設定時はコード内の既定 ID を使います。シートはリンク共有で公開されている前提で、認証なし CSV export を使います。**収集用の GitHub PAT / Secret は不要です。**
 
 ## 作品情報の収集方法
 
-1. `src/config/accounts.ts` のアカウント（`junt74`, `junt74-itch`）を対象にする
-2. GitHub REST API でリポジトリをページネーション付きで列挙
-   - 収集トークンあり: Organization は `/orgs/{org}/repos?type=all`、User は `/user/repos?affiliation=owner`
-   - トークンなし／失敗時: `/users` または `/orgs` の公開リポジトリのみへフォールバック（ワークフローは失敗させない）
-3. 次の条件をすべて満たすものだけ残す
-   - `has_pages === true`
-   - アーカイブされていない
-   - `junt74/jt-works` 自身ではない
-   - 公開先 URL に HTTP で到達できる（2xx）
-   - **非公開リポジトリでも、Pages 公開 URL に到達できれば掲載する**
-4. Topics からカテゴリを決定し、JSON カタログを書き出す
-   - `sourcePublic: false` の作品は `sourceUrl` を JSON に含めない
-   - ポータル UI でもソースリンクを表示しない
+1. スプレッドシートを CSV export で取得
+2. 列名を正規化して照合（絵文字・空白を除く）
+   - タイトル / emoji / リンクURL / タグ / アイキャッチ画像URL / 概要
+3. タイトルまたは URL が空の行、http(s) 以外の URL はスキップ（警告ログ）
+4. emoji からカテゴリを決定（`src/config/categories.ts` で変更可）
+5. シートの行順のまま JSON カタログを生成
 
-説明文は **リポジトリの Description のみ** を使います。空欄はそのまま空欄です。README からの補完や自動生成は行いません。
+説明文は **概要列のみ** です。空欄はそのまま空欄で、補完しません。
 
-## 掲載条件
+GitHub REST API による自動収集コード（`src/collectors/github.ts`）は将来用に残していますが、既定の収集では使いません。
+
+## 掲載条件（スプレッドシート）
 
 | 条件 | 内容 |
 | --- | --- |
-| リポジトリ公開／非公開 | どちらでも可（Pages URL が到達可能なこと） |
-| Pages | `has_pages === true` かつ公開 URL が到達可能 |
-| 非アーカイブ | `archived === false` |
-| 除外 | `junt74/jt-works` |
-| ソースリンク | 公開リポジトリのみ表示（非公開は JSON にも URL を載せない） |
+| 必須列 | タイトル・リンク URL（http/https） |
+| 並び順 | シートの行順 |
+| カテゴリ | emoji（🎮→Games、🔧→Tools、🧪→Experiments、他→Others） |
+| タグ | 「製作中」などをバッジ表示 |
+| 画像 | アイキャッチ画像 URL がある場合のみ表示 |
+| リンク | シートのリンク URL 1 本のみ（ソースリンクは出さない） |
 
-カテゴリは当面 `Games` / `Tools` / `Experiments` / `Others` です。Topics との対応は `src/config/categories.ts` で変更できます。
+## シート更新の反映タイミング
 
-## Description の変更方法と反映タイミング
+- **定期実行**: 1 時間ごと（GitHub Actions schedule）
+- シート内容が公開中データと **同じ** ならビルド・デプロイをスキップ（最終更新日時だけのために再デプロイしない）
+- **main への push** / **手動実行（workflow_dispatch）**: サイト本体の更新も含めデプロイ
+- **すぐ反映したいとき**: 下記の手動実行、または任意で `repository_dispatch`
 
-1. 各作品リポジトリの GitHub 設定で Description / Topics を編集する
-2. 本リポジトリの GitHub Actions が走るタイミングで再収集される
-   - `main` への push
-   - 1 日 1 回の定期実行
-   - Actions タブからの手動実行（`workflow_dispatch`）
+### 手動実行の手順
 
-ポータル側に説明文を個別管理する仕組みはありません。
+1. https://github.com/junt74/jt-works/actions/workflows/deploy.yml を開く
+2. **Run workflow** → Branch `main` → **Run workflow**
+3. 成功後、https://junt74.github.io/jt-works/ を確認
+
+### 任意: Google Apps Script からすぐ反映する
+
+シート編集後にすぐデプロイしたい場合、Apps Script から GitHub の `repository_dispatch` を呼べます（設定は任意・本リポジトリでは行いません）。
+
+1. GitHub で fine-grained PAT または classic PAT を発行
+   - 必要な権限の目安: リポジトリ `junt74/jt-works` への **Contents: Read** と **Metadata: Read**、および Actions を起動できる権限（classic なら `repo` スコープなど）
+2. スプレッドシートの Apps Script で例:
+
+```javascript
+function triggerJtWorksRefresh() {
+  const token = PropertiesService.getScriptProperties().getProperty("GH_TOKEN");
+  const url = "https://api.github.com/repos/junt74/jt-works/dispatches";
+  UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    headers: {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    payload: JSON.stringify({ event_type: "refresh-works" }),
+  });
+}
+```
+
+3. シートの「編集時」トリガーやメニューから `triggerJtWorksRefresh` を実行
+
+`event_type` は `refresh-works` である必要があります（`.github/workflows/deploy.yml` と一致）。
 
 ## GitHub Actions の動作
 
 ワークフロー: `.github/workflows/deploy.yml`
 
-1. 依存関係インストール
-2. テスト
-3. `bun run collect`（下記トークン）
-4. カタログ妥当性チェック（空一覧はデプロイ拒否）
-5. `bun run build`
-6. GitHub Pages へデプロイ
+トリガー:
 
-収集が致命的に失敗した場合、または結果が 0 件の場合は、ローカルの前回 JSON または公開中の `https://junt74.github.io/jt-works/data/works.json` へフォールバックします。フォールバックもできない場合はジョブを失敗させ、空の一覧で本番を上書きしません。
+- `push` to `main`
+- 1 時間ごとの `schedule`
+- `workflow_dispatch`
+- `repository_dispatch` (`refresh-works`)
 
-トークン未設定やトークンエラー時は、公開リポジトリのみの収集にフォールバックしてデプロイを続行します。
+流れ:
 
-## 収集用トークン（非公開リポジトリの Pages を含める場合）
+1. テスト
+2. スプレッドシート収集
+3. schedule / repository_dispatch では内容差分が無いときデプロイ省略
+4. 変化あり（または push / 手動）ならビルドして Pages へデプロイ
 
-Actions の `GITHUB_TOKEN` では **他アカウント／Organization の非公開リポジトリを列挙できません**。非公開リポジトリの Pages 作品も掲載するには、読み取り専用の fine-grained PAT をリポジトリ Secret に登録してください。トークンはブラウザには埋め込みません。
+取得失敗や有効行 0 件のときは、公開中／ローカルの前回カタログへフォールバックし、空一覧では上書きしません。
 
-### 登録する Secret 名
+## Description / 概要の変更方法
 
-リポジトリ: https://github.com/junt74/jt-works/settings/secrets/actions
-
-| Secret 名 | 用途 |
-| --- | --- |
-| `GH_COLLECT_TOKEN_JUNT74` | `junt74` オーナー用（任意） |
-| `GH_COLLECT_TOKEN_JUNT74_ITCH` | `junt74-itch` オーナー用（非公開ゲーム多数がある場合に推奨） |
-| `GH_COLLECT_TOKEN` | 全アカウント共通のフォールバック（任意） |
-
-優先順位は **オーナー専用 → `GH_COLLECT_TOKEN`** です。fine-grained PAT はリソースオーナーを1つしか選べないため、`junt74` と `junt74-itch` の両方をカバーするにはオーナーごとの Secret が必要です。
-
-### fine-grained PAT の作り方
-
-作成画面: https://github.com/settings/personal-access-tokens/new
-
-1. **Token name**: 例 `jt-works-collect-junt74-itch`
-2. **Expiration**: 運用に合わせて設定（期限切れ後は再発行が必要）
-3. **Resource owner**:
-   - `junt74` 用 → ユーザー `junt74`
-   - `junt74-itch` 用 → Organization `junt74-itch`
-4. **Repository access**: **All repositories**（今後作る非公開 Pages 作品も拾うため）
-   - 特定リポジトリのみに絞る場合は「Only select repositories」でも可
-5. **Permissions → Repository permissions**:
-   - **Metadata**: **Read-only**（必須。リポジトリ一覧に必要）
-   - **Pages**: **Read-only**（推奨。Pages API から正式な公開 URL を取得）
-   - それ以外は不要（Contents なども付与しない）
-6. Generate token で発行し、表示された値をコピー
-
-#### Organization での承認について
-
-リソースオーナーに Organization（`junt74-itch`）を選んだ場合、組織の設定によっては fine-grained PAT の **承認が必要**です。未承認のままだと非公開リポジトリが見えず、公開リポジトリのみの収集にフォールバックします。
-
-- 組織の Personal access tokens 設定: `https://github.com/organizations/junt74-itch/settings/personal-access-tokens`
-- 承認待ちがあれば Approve する
-
-### Secret の登録手順
-
-1. https://github.com/junt74/jt-works/settings/secrets/actions を開く
-2. **New repository secret**
-3. Name に `GH_COLLECT_TOKEN_JUNT74_ITCH`（または上表の名前）
-4. Secret に PAT の値を貼り付けて保存
-5. 必要なら `junt74` 用も同様に登録
-
-### 登録後の反映方法
-
-1. https://github.com/junt74/jt-works/actions/workflows/deploy.yml を開く
-2. **Run workflow** → `main` を選んで実行
-3. 成功後、https://junt74.github.io/jt-works/ で件数が増えていることを確認
-
-ローカル確認例:
-
-```bash
-GH_COLLECT_TOKEN_JUNT74_ITCH=github_pat_xxx bun run collect
-```
+1. スプレッドシートの該当セルを編集する  
+   https://docs.google.com/spreadsheets/d/1junnM0Z9l1sBu72rWg-ksmKNTEWvdAzgcnB6ObaVvtQ/edit
+2. 最大約 1 時間以内に定期実行で反映、または Actions を手動実行
 
 ## 将来的な拡張方針
 
-- itch.io / さくらのレンタルサーバーなど、GitHub Pages 以外の収集ソースを `WorksCollector` 実装として追加
-- データ構造（`Work` / `WorksCatalog`）と UI 描画はソース非依存のまま維持
-- カテゴリ対応表は設定ファイル差し替えで変更
+- GitHub Pages / itch.io など他ソースのコレクターを再び合成する
+- データ構造（`Work` / `WorksCatalog`）と UI はソース非依存のまま維持
+- emoji → カテゴリ対応は設定ファイルで変更
 
 ## ライセンス
 
-リポジトリに明示がない場合は、各作品リポジトリのライセンスに従ってください。
+リポジトリに明示がない場合は、各作品の規約に従ってください。

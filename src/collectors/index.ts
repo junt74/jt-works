@@ -13,8 +13,12 @@ export {
   resolvePagesUrl,
   toWork,
 } from "./github";
+export { createGoogleSheetsCollector, parseSheetRows } from "./sheets";
+export { parseCsv } from "./csv";
 export {
   buildCatalog,
+  catalogContentFingerprint,
+  catalogsContentEqual,
   isValidCatalog,
   loadFallbackCatalog,
   normalizeCatalog,

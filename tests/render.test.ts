@@ -8,19 +8,15 @@ const works: Work[] = [
     description: "",
     category: "Games",
     url: "https://example.com/a/",
-    sourcePublic: true,
-    sourceUrl: "https://github.com/x/a",
-    updatedAt: "2026-01-01T00:00:00Z",
-    owner: "x",
+    emoji: "🎮",
+    tags: ["製作中"],
   },
   {
     name: "b",
     description: "tool",
     category: "Tools",
     url: "https://example.com/b/",
-    sourcePublic: false,
-    updatedAt: "2026-01-02T00:00:00Z",
-    owner: "x",
+    emoji: "🔧",
   },
 ];
 

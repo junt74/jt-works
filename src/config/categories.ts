@@ -1,9 +1,7 @@
 import type { Category } from "../collectors/types";
 
 /**
- * Topics → カテゴリの対応表。
- * 後から差し替えやすいよう設定として切り出す。
- * 先にマッチしたトピックを採用し、どれにも当てはまらなければ Others。
+ * Topics → カテゴリの対応表（GitHub コレクター用。将来差し替え可能）。
  */
 export const TOPIC_CATEGORY_RULES: ReadonlyArray<{
   topic: string;
@@ -17,6 +15,20 @@ export const TOPIC_CATEGORY_RULES: ReadonlyArray<{
   { topic: "experiment", category: "Experiments" },
   { topic: "experiments", category: "Experiments" },
   { topic: "prototype", category: "Experiments" },
+];
+
+/**
+ * スプレッドシートの emoji → カテゴリ対応。
+ * 後から差し替えやすいよう設定として切り出す。
+ */
+export const EMOJI_CATEGORY_RULES: ReadonlyArray<{
+  emoji: string;
+  category: Category;
+}> = [
+  { emoji: "🎮", category: "Games" },
+  { emoji: "🔧", category: "Tools" },
+  { emoji: "🧪", category: "Experiments" },
+  { emoji: "⚗️", category: "Experiments" },
 ];
 
 export const ALL_CATEGORIES: readonly Category[] = [
@@ -36,6 +48,19 @@ export function categorizeByTopics(
   const normalized = topics.map((t) => t.trim().toLowerCase());
   for (const rule of TOPIC_CATEGORY_RULES) {
     if (normalized.includes(rule.topic.toLowerCase())) {
+      return rule.category;
+    }
+  }
+  return "Others";
+}
+
+export function categorizeByEmoji(
+  emoji: string | undefined | null,
+): Category {
+  if (!emoji) return "Others";
+  const trimmed = emoji.trim();
+  for (const rule of EMOJI_CATEGORY_RULES) {
+    if (trimmed.includes(rule.emoji)) {
       return rule.category;
     }
   }
