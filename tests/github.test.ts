@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   isCandidateRepo,
+  listReposForAccount,
   resolvePagesUrl,
   toWork,
 } from "../src/collectors/github";
@@ -26,12 +27,12 @@ function repo(overrides: Record<string, unknown> = {}) {
 }
 
 describe("isCandidateRepo", () => {
-  test("accepts public non-archived pages repos", () => {
+  test("accepts public and private non-archived pages repos", () => {
     expect(isCandidateRepo(repo())).toBe(true);
+    expect(isCandidateRepo(repo({ private: true }))).toBe(true);
   });
 
-  test("rejects private, archived, non-pages, and the portal itself", () => {
-    expect(isCandidateRepo(repo({ private: true }))).toBe(false);
+  test("rejects archived, non-pages, and the portal itself", () => {
     expect(isCandidateRepo(repo({ archived: true }))).toBe(false);
     expect(isCandidateRepo(repo({ has_pages: false }))).toBe(false);
     expect(
@@ -115,6 +116,64 @@ describe("toWork", () => {
     expect(work.category).toBe("Games");
     expect(work.name).toBe("demo");
     expect(work.owner).toBe("junt74");
+    expect(work.sourcePublic).toBe(true);
     expect(work.sourceUrl).toBe("https://github.com/junt74/demo");
+  });
+
+  test("omits sourceUrl for private repositories", () => {
+    const work = toWork(
+      repo({ private: true, html_url: "https://github.com/junt74/secret" }),
+      "https://junt74.github.io/demo/",
+    );
+    expect(work.sourcePublic).toBe(false);
+    expect(work.sourceUrl).toBeUndefined();
+  });
+});
+
+describe("listReposForAccount", () => {
+  test("falls back to public listing when private listing fails", async () => {
+    const calls: string[] = [];
+    const stub: FetchJson = (async (url: string) => {
+      calls.push(url);
+      if (url.includes("/orgs/junt74-itch") && !url.includes("/repos")) {
+        return {
+          data: { login: "junt74-itch" },
+          headers: new Headers(),
+        };
+      }
+      if (url.includes("/orgs/junt74-itch/repos") && url.includes("type=all")) {
+        throw new HttpError("forbidden", 403);
+      }
+      if (url.includes("/users/junt74-itch/repos") || url.includes("type=public")) {
+        return {
+          data: [
+            {
+              name: "public-only",
+              full_name: "junt74-itch/public-only",
+              description: "",
+              html_url: "https://github.com/junt74-itch/public-only",
+              homepage: null,
+              private: false,
+              archived: false,
+              has_pages: true,
+              pushed_at: "2026-01-01T00:00:00Z",
+              owner: { login: "junt74-itch" },
+              topics: [],
+            },
+          ],
+          headers: new Headers(),
+        };
+      }
+      throw new HttpError(`unexpected ${url}`, 500);
+    }) as FetchJson;
+
+    const result = await listReposForAccount(
+      "junt74-itch",
+      "bad-token",
+      undefined,
+      stub,
+    );
+    expect(result.mode).toBe("public");
+    expect(result.repos.map((r) => r.name)).toEqual(["public-only"]);
   });
 });

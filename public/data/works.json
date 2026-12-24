@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T21:41:52.453Z",
+  "generatedAt": "2026-12-24T21:52:51.194Z",
   "source": "github-pages",
   "works": [
     {
@@ -7,45 +7,50 @@
       "description": "TypeScript-html5向けUnity作法の入力システム",
       "category": "Others",
       "url": "https://junt74-itch.github.io/reusable_ts_input_system/",
-      "sourceUrl": "https://github.com/junt74-itch/reusable_ts_input_system",
+      "sourcePublic": true,
       "updatedAt": "2026-12-20T16:57:17Z",
-      "owner": "junt74-itch"
+      "owner": "junt74-itch",
+      "sourceUrl": "https://github.com/junt74-itch/reusable_ts_input_system"
     },
     {
       "name": "website_dtm_arsenal",
       "description": "",
       "category": "Others",
       "url": "https://junt74.github.io/website_dtm_arsenal/",
-      "sourceUrl": "https://github.com/junt74/website_dtm_arsenal",
+      "sourcePublic": true,
       "updatedAt": "2026-11-26T10:48:34Z",
-      "owner": "junt74"
+      "owner": "junt74",
+      "sourceUrl": "https://github.com/junt74/website_dtm_arsenal"
     },
     {
       "name": "pixijs_sticker_bomb",
       "description": "",
       "category": "Others",
       "url": "https://junt74.github.io/pixijs_sticker_bomb/",
-      "sourceUrl": "https://github.com/junt74/pixijs_sticker_bomb",
+      "sourcePublic": true,
       "updatedAt": "2026-10-03T03:04:47Z",
-      "owner": "junt74"
+      "owner": "junt74",
+      "sourceUrl": "https://github.com/junt74/pixijs_sticker_bomb"
     },
     {
       "name": "reusable_phaser_window_system",
       "description": "phaser4を利用した、RMMZ様式のウインドウシステム",
       "category": "Others",
       "url": "https://junt74-itch.github.io/reusable_phaser_window_system/",
-      "sourceUrl": "https://github.com/junt74-itch/reusable_phaser_window_system",
+      "sourcePublic": true,
       "updatedAt": "2026-09-19T00:11:48Z",
-      "owner": "junt74-itch"
+      "owner": "junt74-itch",
+      "sourceUrl": "https://github.com/junt74-itch/reusable_phaser_window_system"
     },
     {
       "name": "reusable_builtin_sfx",
       "description": "html5むけビルトイン効果音エンジン",
       "category": "Others",
       "url": "https://junt74-itch.github.io/reusable_builtin_sfx/",
-      "sourceUrl": "https://github.com/junt74-itch/reusable_builtin_sfx",
+      "sourcePublic": true,
       "updatedAt": "2026-09-08T04:12:18Z",
-      "owner": "junt74-itch"
+      "owner": "junt74-itch",
+      "sourceUrl": "https://github.com/junt74-itch/reusable_builtin_sfx"
     }
   ]
 }

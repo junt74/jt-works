@@ -31,6 +31,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_COLLECT_TOKEN: ${{ secrets.GH_COLLECT_TOKEN }}
+          GH_COLLECT_TOKEN_JUNT74: ${{ secrets.GH_COLLECT_TOKEN_JUNT74 }}
+          GH_COLLECT_TOKEN_JUNT74_ITCH: ${{ secrets.GH_COLLECT_TOKEN_JUNT74_ITCH }}
         run: bun run collect
 
       - name: Build site

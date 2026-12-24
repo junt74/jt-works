@@ -82,14 +82,19 @@ function createCard(work: Work): HTMLElement {
   openWork.rel = "noopener noreferrer";
   openWork.textContent = "作品を開く";
 
-  const openSource = document.createElement("a");
-  openSource.className = "button-link";
-  openSource.href = work.sourceUrl;
-  openSource.target = "_blank";
-  openSource.rel = "noopener noreferrer";
-  openSource.textContent = "ソースを開く";
+  actions.append(openWork);
 
-  actions.append(openWork, openSource);
+  // 非公開リポジトリはソースリンクを出さない（sourceUrl も公開 JSON に含めない）
+  if (work.sourcePublic && work.sourceUrl) {
+    const openSource = document.createElement("a");
+    openSource.className = "button-link";
+    openSource.href = work.sourceUrl;
+    openSource.target = "_blank";
+    openSource.rel = "noopener noreferrer";
+    openSource.textContent = "ソースを開く";
+    actions.append(openSource);
+  }
+
   article.append(title, category, description, updated, actions);
   return article;
 }
