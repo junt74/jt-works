@@ -1,27 +1,23 @@
 #!/usr/bin/env bun
 /**
  * 作品情報を収集し public/data/works.json を生成する。
- * 収集が致命的に失敗した場合はフォールバックを試し、
- * それでもダメなら非ゼロ終了してデプロイを止める。
  *
- * アカウントごとの収集トークンが無い／失敗しても、
- * 公開リポジトリのみの収集にフォールバックして続行する。
+ * 既定の情報源は Google スプレッドシート。
+ * GitHub 自動収集は将来用にコードを残すが、ここでは使わない。
+ *
+ * Actions 向けに GITHUB_OUTPUT へ changed=true/false を書き出す。
  */
-import { mkdir } from "node:fs/promises";
+import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import {
-  GITHUB_ACCOUNTS,
-  LIVE_CATALOG_URL,
-} from "../src/config/accounts";
-import {
-  accountTokenEnvKey,
-  resolveCollectToken,
-  resolvePublicFallbackToken,
-} from "../src/config/tokens";
+import { LIVE_CATALOG_URL } from "../src/config/accounts";
+import { resolveSpreadsheetConfig } from "../src/config/spreadsheet";
 import {
   buildCatalog,
-  createGitHubPagesCollector,
+  catalogsContentEqual,
+  createGoogleSheetsCollector,
+  isValidCatalog,
   loadFallbackCatalog,
+  normalizeCatalog,
 } from "../src/collectors";
 
 const OUT_PATH = path.join(
@@ -32,45 +28,60 @@ const OUT_PATH = path.join(
   "works.json",
 );
 
-async function main(): Promise<void> {
-  const tokensByAccount: Record<string, string | undefined> = {};
-  for (const account of GITHUB_ACCOUNTS) {
-    tokensByAccount[account] = resolveCollectToken(account);
-    const key = accountTokenEnvKey(account);
-    console.log(
-      `[collect] ${account}: ${tokensByAccount[account] ? `token from ${tokensByAccount[account] === process.env.GH_COLLECT_TOKEN ? "GH_COLLECT_TOKEN" : key}` : "no collect token (public-only)"}`,
-    );
-  }
+async function writeGithubOutput(changed: boolean): Promise<void> {
+  const outputPath = process.env.GITHUB_OUTPUT;
+  if (!outputPath) return;
+  await appendFile(outputPath, `changed=${changed ? "true" : "false"}\n`);
+}
 
-  const collector = createGitHubPagesCollector({
-    accounts: GITHUB_ACCOUNTS,
-    tokensByAccount,
-    publicFallbackToken: resolvePublicFallbackToken(),
+async function loadLiveCatalog(): Promise<ReturnType<
+  typeof normalizeCatalog
+> | null> {
+  try {
+    const res = await fetch(LIVE_CATALOG_URL, {
+      headers: { Accept: "application/json", "User-Agent": "jt-works" },
+    });
+    if (!res.ok) return null;
+    const data: unknown = await res.json();
+    if (!isValidCatalog(data) || data.works.length === 0) return null;
+    return normalizeCatalog(data);
+  } catch {
+    return null;
+  }
+}
+
+async function writeCatalog(catalog: unknown): Promise<void> {
+  await mkdir(path.dirname(OUT_PATH), { recursive: true });
+  await Bun.write(OUT_PATH, `${JSON.stringify(catalog, null, 2)}\n`);
+}
+
+async function main(): Promise<void> {
+  const sheet = resolveSpreadsheetConfig();
+  console.log(`[collect] source=google-sheets url=${sheet.csvUrl}`);
+
+  const collector = createGoogleSheetsCollector({
+    csvUrl: sheet.csvUrl,
   });
 
   try {
     const works = await collector.collect();
-    const catalog = buildCatalog(works, collector.id);
+    const catalog = buildCatalog(works, collector.id, new Date().toISOString(), {
+      preserveOrder: true,
+    });
 
-    // 収集結果が空で、かつライブ／ローカルに正常な一覧がある場合は上書きしない
-    if (catalog.works.length === 0) {
-      const fallback = await loadFallbackCatalog({
-        localPath: OUT_PATH,
-        liveUrl: LIVE_CATALOG_URL,
-      });
-      if (fallback) {
-        await mkdir(path.dirname(OUT_PATH), { recursive: true });
-        await Bun.write(OUT_PATH, JSON.stringify(fallback, null, 2) + "\n");
-        console.warn(
-          `[collect] Primary collection returned 0 works; kept fallback (${fallback.works.length} works, source=${fallback.source})`,
-        );
-        return;
-      }
+    const live = await loadLiveCatalog();
+    if (live && catalogsContentEqual(live, catalog)) {
+      // 内容が同じなら generatedAt だけ更新して再デプロイしない
+      await writeCatalog(live);
+      await writeGithubOutput(false);
+      console.log(
+        `[collect] unchanged (${live.works.length} works). Skipping deploy signal.`,
+      );
+      return;
     }
 
-    await mkdir(path.dirname(OUT_PATH), { recursive: true });
-    await Bun.write(OUT_PATH, JSON.stringify(catalog, null, 2) + "\n");
-
+    await writeCatalog(catalog);
+    await writeGithubOutput(true);
     console.log(
       `Collected ${catalog.works.length} works → ${OUT_PATH} (source=${catalog.source})`,
     );
@@ -87,11 +98,13 @@ async function main(): Promise<void> {
       console.error(
         "[collect] No fallback catalog available. Aborting to protect the live site.",
       );
+      await writeGithubOutput(false);
       process.exit(1);
     }
 
-    await mkdir(path.dirname(OUT_PATH), { recursive: true });
-    await Bun.write(OUT_PATH, JSON.stringify(fallback, null, 2) + "\n");
+    await writeCatalog(fallback);
+    // フォールバックは既存公開の維持なので変更なし扱い（空上書き防止）
+    await writeGithubOutput(false);
     console.warn(
       `[collect] Wrote fallback catalog (${fallback.works.length} works, source=${fallback.source})`,
     );

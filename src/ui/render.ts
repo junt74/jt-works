@@ -51,13 +51,46 @@ function createCard(work: Work): HTMLElement {
   const article = document.createElement("article");
   article.className = "work-card";
 
+  if (work.imageUrl) {
+    const media = document.createElement("div");
+    media.className = "work-card__media";
+    const img = document.createElement("img");
+    img.className = "work-card__image";
+    img.src = work.imageUrl;
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    media.append(img);
+    article.append(media);
+  }
+
   const title = document.createElement("h2");
   title.className = "work-card__title";
-  title.textContent = work.name;
+  // textContent でエスケープ相当の安全な描画
+  title.textContent = work.emoji
+    ? `${work.emoji} ${work.name}`
+    : work.name;
 
   const category = document.createElement("p");
   category.className = "work-card__category";
-  category.textContent = `${work.category} · ${work.owner}`;
+  category.textContent = work.owner
+    ? `${work.category} · ${work.owner}`
+    : work.category;
+
+  if (work.tags && work.tags.length > 0) {
+    const tags = document.createElement("ul");
+    tags.className = "work-card__tags";
+    for (const tag of work.tags) {
+      const item = document.createElement("li");
+      item.className = "work-card__tag";
+      item.textContent = tag;
+      tags.append(item);
+    }
+    article.append(title, category, tags);
+  } else {
+    article.append(title, category);
+  }
 
   const description = document.createElement("p");
   description.className = "work-card__description";
@@ -67,10 +100,14 @@ function createCard(work: Work): HTMLElement {
   } else {
     description.textContent = work.description;
   }
+  article.append(description);
 
-  const updated = document.createElement("p");
-  updated.className = "work-card__updated";
-  updated.textContent = `更新: ${formatDateTime(work.updatedAt)}`;
+  if (work.updatedAt) {
+    const updated = document.createElement("p");
+    updated.className = "work-card__updated";
+    updated.textContent = `更新: ${formatDateTime(work.updatedAt)}`;
+    article.append(updated);
+  }
 
   const actions = document.createElement("div");
   actions.className = "work-card__actions";
@@ -81,10 +118,9 @@ function createCard(work: Work): HTMLElement {
   openWork.target = "_blank";
   openWork.rel = "noopener noreferrer";
   openWork.textContent = "作品を開く";
-
   actions.append(openWork);
 
-  // 非公開リポジトリはソースリンクを出さない（sourceUrl も公開 JSON に含めない）
+  // GitHub 収集由来の公開ソースがある場合のみ（シート既定では出さない）
   if (work.sourcePublic && work.sourceUrl) {
     const openSource = document.createElement("a");
     openSource.className = "button-link";
@@ -95,7 +131,7 @@ function createCard(work: Work): HTMLElement {
     actions.append(openSource);
   }
 
-  article.append(title, category, description, updated, actions);
+  article.append(actions);
   return article;
 }
 

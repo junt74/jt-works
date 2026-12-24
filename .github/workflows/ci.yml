@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -27,12 +27,10 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      - name: Collect works
+      - name: Collect works from spreadsheet
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_COLLECT_TOKEN: ${{ secrets.GH_COLLECT_TOKEN }}
-          GH_COLLECT_TOKEN_JUNT74: ${{ secrets.GH_COLLECT_TOKEN_JUNT74 }}
-          GH_COLLECT_TOKEN_JUNT74_ITCH: ${{ secrets.GH_COLLECT_TOKEN_JUNT74_ITCH }}
+          JT_WORKS_SPREADSHEET_ID: ${{ vars.JT_WORKS_SPREADSHEET_ID }}
+          JT_WORKS_SPREADSHEET_GID: ${{ vars.JT_WORKS_SPREADSHEET_GID }}
         run: bun run collect
 
       - name: Build site

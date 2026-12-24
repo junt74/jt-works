@@ -4,9 +4,11 @@ on:
   push:
     branches: [main]
   schedule:
-    # 毎日 03:00 UTC（日本時間 12:00 前後）
-    - cron: "0 3 * * *"
+    # 1時間ごと（シート編集は GitHub イベントにならないため）
+    - cron: "0 * * * *"
   workflow_dispatch:
+  repository_dispatch:
+    types: [refresh-works]
 
 permissions:
   contents: read
@@ -20,9 +22,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.decide.outputs.should_deploy }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -35,18 +39,33 @@ jobs:
       - name: Run tests
         run: bun test
 
-      - name: Collect works
+      - name: Collect works from spreadsheet
+        id: collect
         env:
-          # 公開リポジトリのみなら GITHUB_TOKEN で足りる。
-          # 非公開リポジトリの Pages も拾う場合はオーナーごとの Secret を設定する。
-          # 詳細は README「収集用トークン」を参照。
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_COLLECT_TOKEN: ${{ secrets.GH_COLLECT_TOKEN }}
-          GH_COLLECT_TOKEN_JUNT74: ${{ secrets.GH_COLLECT_TOKEN_JUNT74 }}
-          GH_COLLECT_TOKEN_JUNT74_ITCH: ${{ secrets.GH_COLLECT_TOKEN_JUNT74_ITCH }}
+          JT_WORKS_SPREADSHEET_ID: ${{ vars.JT_WORKS_SPREADSHEET_ID }}
+          JT_WORKS_SPREADSHEET_GID: ${{ vars.JT_WORKS_SPREADSHEET_GID }}
         run: bun run collect
 
+      - name: Decide whether to deploy
+        id: decide
+        run: |
+          EVENT="${{ github.event_name }}"
+          CHANGED="${{ steps.collect.outputs.changed }}"
+          if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "repository_dispatch" ]; then
+            if [ "$CHANGED" = "true" ]; then
+              echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+              echo "Sheet content changed — will deploy"
+            else
+              echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+              echo "Sheet content unchanged — skip deploy"
+            fi
+          else
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+            echo "Event $EVENT — always deploy site artifacts"
+          fi
+
       - name: Guard empty overwrite
+        if: steps.decide.outputs.should_deploy == 'true'
         run: |
           node <<'NODE'
           const fs = require("fs");
@@ -58,10 +77,6 @@ jobs:
           if (catalog.source?.startsWith("fallback:")) {
             console.warn(`Using fallback catalog (${catalog.works.length} works)`);
           }
-          if (catalog.works.length === 0 && catalog.source === "placeholder") {
-            console.error("Refusing to deploy placeholder empty catalog");
-            process.exit(1);
-          }
           if (catalog.works.length === 0) {
             console.error("Refusing to deploy empty catalog");
             process.exit(1);
@@ -70,15 +85,18 @@ jobs:
           NODE
 
       - name: Build site
+        if: steps.decide.outputs.should_deploy == 'true'
         run: bun run build
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        if: steps.decide.outputs.should_deploy == 'true'
+        uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

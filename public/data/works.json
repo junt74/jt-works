@@ -1,56 +1,106 @@
 {
-  "generatedAt": "2026-12-24T21:52:51.194Z",
-  "source": "github-pages",
+  "generatedAt": "2026-12-24T22:40:35.524Z",
+  "source": "google-sheets",
   "works": [
+    {
+      "name": "ダック音感トレーニング",
+      "description": "簡単操作の音感トレーニング",
+      "category": "Games",
+      "url": "https://junt74-itch.github.io/phaserjs_duck_ear_training/",
+      "emoji": "🎮",
+      "sourcePublic": false
+    },
+    {
+      "name": "ダンジョンソリティア",
+      "description": "ダンジョン攻略要素のあるソリティア",
+      "category": "Games",
+      "url": "https://junt74-itch.github.io/html5-dungeon-solitaire/",
+      "emoji": "🎮",
+      "tags": [
+        "製作中"
+      ],
+      "sourcePublic": false
+    },
+    {
+      "name": "債務リール（仮）",
+      "description": "シンプルなスロットローグライク",
+      "category": "Games",
+      "url": "https://junt74-itch.github.io/phaserjs_slot/",
+      "emoji": "🎮",
+      "tags": [
+        "製作中"
+      ],
+      "sourcePublic": false
+    },
+    {
+      "name": "カスの海亀",
+      "description": "カスみたいな答えの水平思考クイズ",
+      "category": "Games",
+      "url": "https://junt74-itch.github.io/phaserjs_kasu_umigame/",
+      "emoji": "🎮",
+      "tags": [
+        "製作中"
+      ],
+      "sourcePublic": false
+    },
+    {
+      "name": "リモートビルド（仮）",
+      "description": "超シンプルなノベルゲーム",
+      "category": "Games",
+      "url": "https://junt74-itch.github.io/phaserjs_novel_remotebuild/",
+      "emoji": "🎮",
+      "tags": [
+        "製作中"
+      ],
+      "sourcePublic": false
+    },
+    {
+      "name": "reusable_pixijs_window_system",
+      "description": "PixiJSを利用した、RMMZ様式のウインドウシステム",
+      "category": "Tools",
+      "url": "https://github.com/junt74-itch/reusable_pixijs_window_system",
+      "emoji": "🔧",
+      "sourcePublic": false
+    },
     {
       "name": "reusable_ts_input_system",
       "description": "TypeScript-html5向けUnity作法の入力システム",
-      "category": "Others",
-      "url": "https://junt74-itch.github.io/reusable_ts_input_system/",
-      "sourcePublic": true,
-      "updatedAt": "2026-12-20T16:57:17Z",
-      "owner": "junt74-itch",
-      "sourceUrl": "https://github.com/junt74-itch/reusable_ts_input_system"
+      "category": "Tools",
+      "url": "https://github.com/junt74-itch/reusable_ts_input_system",
+      "emoji": "🔧",
+      "sourcePublic": false
     },
     {
-      "name": "website_dtm_arsenal",
-      "description": "",
-      "category": "Others",
-      "url": "https://junt74.github.io/website_dtm_arsenal/",
-      "sourcePublic": true,
-      "updatedAt": "2026-11-26T10:48:34Z",
-      "owner": "junt74",
-      "sourceUrl": "https://github.com/junt74/website_dtm_arsenal"
-    },
-    {
-      "name": "pixijs_sticker_bomb",
-      "description": "",
-      "category": "Others",
-      "url": "https://junt74.github.io/pixijs_sticker_bomb/",
-      "sourcePublic": true,
-      "updatedAt": "2026-10-03T03:04:47Z",
-      "owner": "junt74",
-      "sourceUrl": "https://github.com/junt74/pixijs_sticker_bomb"
+      "name": "reusable_pixel_font_builder",
+      "description": "ビットマップフォントアトラスの作成と、その完成品",
+      "category": "Tools",
+      "url": "https://github.com/junt74-itch/reusable_pixel_font_builder",
+      "emoji": "🔧",
+      "sourcePublic": false
     },
     {
       "name": "reusable_phaser_window_system",
       "description": "phaser4を利用した、RMMZ様式のウインドウシステム",
-      "category": "Others",
-      "url": "https://junt74-itch.github.io/reusable_phaser_window_system/",
-      "sourcePublic": true,
-      "updatedAt": "2026-09-19T00:11:48Z",
-      "owner": "junt74-itch",
-      "sourceUrl": "https://github.com/junt74-itch/reusable_phaser_window_system"
+      "category": "Tools",
+      "url": "https://github.com/junt74-itch/reusable_phaser_window_system",
+      "emoji": "🔧",
+      "sourcePublic": false
     },
     {
       "name": "reusable_builtin_sfx",
       "description": "html5むけビルトイン効果音エンジン",
-      "category": "Others",
-      "url": "https://junt74-itch.github.io/reusable_builtin_sfx/",
-      "sourcePublic": true,
-      "updatedAt": "2026-09-08T04:12:18Z",
-      "owner": "junt74-itch",
-      "sourceUrl": "https://github.com/junt74-itch/reusable_builtin_sfx"
+      "category": "Tools",
+      "url": "https://github.com/junt74-itch/reusable_builtin_sfx",
+      "emoji": "🔧",
+      "sourcePublic": false
+    },
+    {
+      "name": "reusable_ts_howler_sound_manager",
+      "description": "howler.jsをラッピングしてのRMMZ様式サウンドマネージャー",
+      "category": "Tools",
+      "url": "https://github.com/junt74-itch/reusable_ts_howler_sound_manager",
+      "emoji": "🔧",
+      "sourcePublic": false
     }
   ]
 }
